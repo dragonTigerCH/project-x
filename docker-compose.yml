@@ -1,0 +1,89 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: projectx-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_USER: projectx
+      MYSQL_PASSWORD: projectx123
+      TZ: UTC
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - projectx-network
+
+  user-service:
+    build:
+      context: .
+      dockerfile: services/user-service/Dockerfile
+    container_name: projectx-user-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/projectx_user?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: projectx
+      SPRING_DATASOURCE_PASSWORD: projectx123
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - projectx-network
+    restart: unless-stopped
+
+  tweet-service:
+    build:
+      context: .
+      dockerfile: services/tweet-service/Dockerfile
+    container_name: projectx-tweet-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/projectx_tweet?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: projectx
+      SPRING_DATASOURCE_PASSWORD: projectx123
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
+    ports:
+      - "8081:8081"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - projectx-network
+    restart: unless-stopped
+
+  timeline-service:
+    build:
+      context: .
+      dockerfile: services/timeline-service/Dockerfile
+    container_name: projectx-timeline-service
+    environment:
+      USER_SERVICE_URL: http://user-service:8080
+      TWEET_SERVICE_URL: http://tweet-service:8081
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-default}
+    ports:
+      - "8082:8082"
+    depends_on:
+      - user-service
+      - tweet-service
+    networks:
+      - projectx-network
+    restart: unless-stopped
+
+networks:
+  projectx-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local

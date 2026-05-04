@@ -1,0 +1,148 @@
+###
+# Tweet Service API 테스트
+# Base URL: http://localhost:8081
+###
+
+### 1. 트윗 작성 (User 1)
+POST http://localhost:8081/api/v1/tweets
+Content-Type: application/json
+X-User-Id: 1
+
+{
+  "content": "Hello, this is my first tweet! #introduction",
+  "mediaUrl": null,
+  "location": "Seoul, Korea"
+}
+
+### 2. 트윗 작성 (User 2) - 미디어 포함
+POST http://localhost:8081/api/v1/tweets
+Content-Type: application/json
+X-User-Id: 2
+
+{
+  "content": "Just finished a great machine learning project! 🚀",
+  "mediaUrl": "https://example.com/ml-project.png",
+  "location": "Seoul, Korea"
+}
+
+### 3. 트윗 작성 (User 2) - 위치 없음
+POST http://localhost:8081/api/v1/tweets
+Content-Type: application/json
+X-User-Id: 2
+
+{
+  "content": "Looking forward to the weekend! #friday",
+  "mediaUrl": null,
+  "location": null
+}
+
+### 4. 트윗 작성 (User 3)
+POST http://localhost:8081/api/v1/tweets
+Content-Type: application/json
+X-User-Id: 3
+
+{
+  "content": "Creating awesome content today! #contentcreator",
+  "mediaUrl": "https://example.com/content.jpg",
+  "location": "Busan, Korea"
+}
+
+### 5. 트윗 작성 (User 3) - 여러 개 생성
+POST http://localhost:8081/api/v1/tweets
+Content-Type: application/json
+X-User-Id: 3
+
+{
+  "content": "Tweet #1 from Charlie"
+}
+
+### 6. 트윗 작성 (User 3)
+POST http://localhost:8081/api/v1/tweets
+Content-Type: application/json
+X-User-Id: 3
+
+{
+  "content": "Tweet #2 from Charlie"
+}
+
+### 7. 트윗 작성 (User 3)
+POST http://localhost:8081/api/v1/tweets
+Content-Type: application/json
+X-User-Id: 3
+
+{
+  "content": "Tweet #3 from Charlie"
+}
+
+### 8. 특정 트윗 조회
+# ⚠️ tweetId를 실제 생성된 ID로 변경하세요
+GET http://localhost:8081/api/v1/tweets/1
+
+### 9. 사용자의 모든 트윗 조회 (User 2)
+GET http://localhost:8081/api/v1/tweets/user/2?page=0&size=10
+
+### 10. 사용자의 모든 트윗 조회 (User 3)
+GET http://localhost:8081/api/v1/tweets/user/3?page=0&size=10
+
+### 11. 페이지네이션 테스트 - 첫 페이지
+GET http://localhost:8081/api/v1/tweets/user/3?page=0&size=2
+
+### 12. 페이지네이션 테스트 - 두 번째 페이지
+GET http://localhost:8081/api/v1/tweets/user/3?page=1&size=2
+
+### 13. 타임라인용 트윗 조회 (여러 사용자)
+# Timeline Service에서 사용하는 API
+POST http://localhost:8081/api/v1/tweets/timeline?page=0&size=10
+Content-Type: application/json
+
+[2, 3]
+
+### 14. 트윗 삭제
+# ⚠️ tweetId와 userId를 실제 값으로 변경하세요
+# 본인의 트윗만 삭제 가능
+DELETE http://localhost:8081/api/v1/tweets/1
+X-User-Id: 1
+
+### 15. 삭제 후 재조회 (404 에러 발생해야 함)
+GET http://localhost:8081/api/v1/tweets/1
+
+### 16. 헬스체크
+GET http://localhost:8081/actuator/health
+
+###
+# 에러 케이스 테스트
+###
+
+### 17. 존재하지 않는 트윗 조회 (404 에러)
+GET http://localhost:8081/api/v1/tweets/999999
+
+### 18. 너무 긴 트윗 작성 (280자 초과, 400 에러)
+POST http://localhost:8081/api/v1/tweets
+Content-Type: application/json
+X-User-Id: 1
+
+{
+  "content": "This tweet is way too long and should fail validation because it exceeds the 280 character limit that Twitter enforces on all tweets to ensure brevity and conciseness in communication which is a core feature of the platform and helps maintain a fast-paced conversation flow among users worldwide making it easier to consume information quickly without having to read lengthy paragraphs of text."
+}
+
+### 19. 빈 트윗 작성 (400 에러)
+POST http://localhost:8081/api/v1/tweets
+Content-Type: application/json
+X-User-Id: 1
+
+{
+  "content": ""
+}
+
+### 20. 다른 사용자의 트윗 삭제 시도 (권한 오류)
+# User 1이 User 2의 트윗을 삭제 시도
+DELETE http://localhost:8081/api/v1/tweets/2
+X-User-Id: 1
+
+### 21. User-Id 헤더 없이 트윗 작성 (400 에러)
+POST http://localhost:8081/api/v1/tweets
+Content-Type: application/json
+
+{
+  "content": "This should fail without X-User-Id header"
+}

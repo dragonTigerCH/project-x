@@ -1,0 +1,103 @@
+###
+# Timeline Service API 테스트
+# Base URL: http://localhost:8082
+#
+# ⚠️ 주의: Timeline Service는 User Service와 Tweet Service에 의존합니다.
+# 테스트 전에 아래 순서대로 데이터를 준비해주세요:
+# 1. User Service에서 사용자 생성 (User 1, 2, 3)
+# 2. User Service에서 팔로우 관계 설정
+# 3. Tweet Service에서 트윗 작성
+###
+
+### 전제조건 준비 (다른 서비스에서 실행)
+# 1. User 1, 2, 3 생성 (User Service)
+# 2. User 1이 User 2, 3을 팔로우 (User Service)
+# 3. User 2, 3이 트윗 작성 (Tweet Service)
+
+### 1. User 1의 타임라인 조회
+# User 1이 팔로우한 User 2, 3의 트윗들이 보여야 함
+GET http://localhost:8082/api/v1/timeline/1?page=0&size=10
+
+### 2. User 2의 타임라인 조회
+# User 2가 아무도 팔로우하지 않았다면 빈 타임라인
+GET http://localhost:8082/api/v1/timeline/2?page=0&size=10
+
+### 3. User 3의 타임라인 조회
+GET http://localhost:8082/api/v1/timeline/3?page=0&size=10
+
+### 4. 페이지네이션 테스트 - 첫 페이지 (size=2)
+GET http://localhost:8082/api/v1/timeline/1?page=0&size=2
+
+### 5. 페이지네이션 테스트 - 두 번째 페이지
+GET http://localhost:8082/api/v1/timeline/1?page=1&size=2
+
+### 6. 페이지네이션 테스트 - 세 번째 페이지
+GET http://localhost:8082/api/v1/timeline/1?page=2&size=2
+
+### 7. 큰 페이지 사이즈 테스트
+GET http://localhost:8082/api/v1/timeline/1?page=0&size=50
+
+### 8. 존재하지 않는 사용자의 타임라인
+# User Service에서 404 에러가 발생할 수 있음
+GET http://localhost:8082/api/v1/timeline/999999?page=0&size=10
+
+### 9. 헬스체크
+GET http://localhost:8082/actuator/health
+
+###
+# 시나리오 기반 통합 테스트
+###
+
+### 시나리오 1: User 1이 User 2를 언팔로우한 후 타임라인 확인
+# Step 1: User Service에서 언팔로우 실행
+# DELETE http://localhost:8080/api/v1/users/1/follow/2
+#
+# Step 2: 타임라인 재조회 - User 2의 트윗이 사라지고 User 3의 트윗만 보여야 함
+GET http://localhost:8082/api/v1/timeline/1?page=0&size=10
+
+### 시나리오 2: 새로운 팔로우 후 타임라인 변화 확인
+# Step 1: User 2가 User 1을 팔로우
+# POST http://localhost:8080/api/v1/users/2/follow
+# { "followeeId": 1 }
+#
+# Step 2: User 2의 타임라인 조회 - User 1의 트윗이 보여야 함
+GET http://localhost:8082/api/v1/timeline/2?page=0&size=10
+
+### 시나리오 3: 팔로우하는 사용자가 새 트윗 작성 후 타임라인 확인
+# Step 1: User 3이 새 트윗 작성
+# POST http://localhost:8081/api/v1/tweets
+# X-User-Id: 3
+# { "content": "Brand new tweet from Charlie!" }
+#
+# Step 2: User 1의 타임라인 재조회 - 새 트윗이 최상단에 보여야 함
+GET http://localhost:8082/api/v1/timeline/1?page=0&size=10
+
+###
+# 성능 테스트용 쿼리
+###
+
+### 성능 테스트 1: 여러 번 연속 조회
+GET http://localhost:8082/api/v1/timeline/1?page=0&size=10
+
+###
+GET http://localhost:8082/api/v1/timeline/1?page=0&size=10
+
+###
+GET http://localhost:8082/api/v1/timeline/1?page=0&size=10
+
+### 성능 테스트 2: 다른 페이지 연속 조회
+GET http://localhost:8082/api/v1/timeline/1?page=0&size=5
+
+###
+GET http://localhost:8082/api/v1/timeline/1?page=1&size=5
+
+###
+GET http://localhost:8082/api/v1/timeline/1?page=2&size=5
+
+###
+# 참고사항
+# - Timeline Service는 User Service (8080)와 Tweet Service (8081)에 의존합니다
+# - WebClient를 통해 동기적으로 다른 서비스의 API를 호출합니다
+# - Pull 방식이므로 조회 시점의 최신 데이터를 가져옵니다
+# - 팔로우 관계나 트윗이 변경되면 즉시 타임라인에 반영됩니다
+###

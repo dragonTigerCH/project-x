@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: timeline-service
+
+server:
+  port: 8082
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: ${spring.application.name}
+
+services:
+  user-service:
+    url: ${USER_SERVICE_URL:http://localhost:8080}
+  tweet-service:
+    url: ${TWEET_SERVICE_URL:http://localhost:8081}
+
+logging:
+  level:
+    com.x.timeline: DEBUG
+    org.springframework.web: DEBUG

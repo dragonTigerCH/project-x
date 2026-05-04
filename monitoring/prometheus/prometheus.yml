@@ -1,0 +1,41 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'projectx'
+    env: 'local'
+
+scrape_configs:
+  # Spring Boot Actuator 메트릭 수집
+  - job_name: 'user-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['user-service:8080']
+        labels:
+          service: 'user-service'
+
+  - job_name: 'tweet-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['tweet-service:8081']
+        labels:
+          service: 'tweet-service'
+
+  - job_name: 'timeline-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['timeline-service:8082']
+        labels:
+          service: 'timeline-service'
+
+  # MySQL 메트릭 수집
+  - job_name: 'mysql'
+    static_configs:
+      - targets: ['mysql-exporter:9104']
+        labels:
+          service: 'mysql'
+
+  # Prometheus 자체 메트릭
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']

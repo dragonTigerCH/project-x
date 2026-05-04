@@ -1,0 +1,94 @@
+{
+  "dashboard": {
+    "title": "ProjectX Overview",
+    "tags": ["projectx", "microservices"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "HTTP Requests Rate (req/sec)",
+        "type": "graph",
+        "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "rate(http_server_requests_seconds_count{job=~\".*-service\"}[1m])",
+            "legendFormat": "{{service}} - {{uri}}"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "HTTP Request Duration (p95)",
+        "type": "graph",
+        "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(http_server_requests_seconds_bucket{job=~\".*-service\"}[1m]))",
+            "legendFormat": "{{service}} - {{uri}}"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "JVM Memory Usage",
+        "type": "graph",
+        "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "jvm_memory_used_bytes{job=~\".*-service\"}",
+            "legendFormat": "{{service}} - {{area}}"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Database Connection Pool",
+        "type": "graph",
+        "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "hikaricp_connections_active{job=~\".*-service\"}",
+            "legendFormat": "{{service}} - Active"
+          },
+          {
+            "expr": "hikaricp_connections_idle{job=~\".*-service\"}",
+            "legendFormat": "{{service}} - Idle"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Error Rate",
+        "type": "graph",
+        "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "rate(http_server_requests_seconds_count{job=~\".*-service\",status=~\"5..\"}[1m])",
+            "legendFormat": "{{service}} - 5xx Errors"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "CPU Usage",
+        "type": "graph",
+        "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "process_cpu_usage{job=~\".*-service\"}",
+            "legendFormat": "{{service}} - CPU"
+          }
+        ]
+      }
+    ],
+    "refresh": "5s",
+    "time": {
+      "from": "now-15m",
+      "to": "now"
+    },
+    "timepicker": {
+      "refresh_intervals": ["5s", "10s", "30s", "1m", "5m"]
+    },
+    "version": 1
+  }
+}
